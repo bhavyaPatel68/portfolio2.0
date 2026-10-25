@@ -177,21 +177,84 @@ if (localTime) {
   showTime(); setInterval(showTime, 1000)
 }
 
-// trailing cursor ring
+// comet cursor: one canvas draws everything, so the comet head morphs smoothly into a ring + dot over clickable things
 if (fineHover && !reduceMotion) {
-  const ring = document.createElement('div')
-  ring.className = 'cursor-ring'
-  ring.setAttribute('aria-hidden', 'true')
-  document.body.appendChild(ring)
-  let mx = -100, my = -100, rx = -100, ry = -100
-  window.addEventListener('mousemove', (e) => { mx = e.clientX; my = e.clientY; ring.classList.add('on') })
-  document.addEventListener('mouseleave', () => ring.classList.remove('on'))
-  document.addEventListener('mouseover', (e) => ring.classList.toggle('big', !!e.target.closest('a, button')))
-  ;(function loop() {
-    rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18
-    ring.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`
-    requestAnimationFrame(loop)
-  })()
+  const cv = document.createElement('canvas')
+  cv.className = 'comet-canvas'
+  cv.setAttribute('aria-hidden', 'true')
+  document.body.appendChild(cv)
+  const ctx = cv.getContext('2d')
+  const TRAIL_MS = 500
+  let pts = [], mx = 0, my = 0, hx = 0, hy = 0, k = 0, target = 0, active = false
+  const sizeCanvas = () => {
+    const d = window.devicePixelRatio || 1
+    cv.width = innerWidth * d; cv.height = innerHeight * d
+    ctx.setTransform(d, 0, 0, d, 0, 0)
+  }
+  sizeCanvas()
+  window.addEventListener('resize', sizeCanvas)
+  window.addEventListener('mousemove', (e) => {
+    mx = e.clientX; my = e.clientY
+    if (!active) { active = true; hx = mx; hy = my; document.documentElement.classList.add('has-comet') } // native cursor hides only once the comet is live
+    target = e.target.closest('a, button, input, textarea, select, label, [role="button"]') ? 1 : 0
+  })
+  document.addEventListener('mouseleave', () => { active = false; pts = []; k = target = 0; document.documentElement.classList.remove('has-comet') })
+
+  ;(function draw(now) {
+    ctx.clearRect(0, 0, innerWidth, innerHeight)
+    if (active) {
+      hx += (mx - hx) * 0.35; hy += (my - hy) * 0.35   // smoothed head: points arrive evenly every frame
+      k += (target - k) * 0.16                          // 0 = comet, 1 = clickable ring
+      const last = pts[pts.length - 1]
+      if (!last || Math.hypot(hx - last.x, hy - last.y) > 0.6) pts.push({ x: hx, y: hy, t: now, w: 1 - 0.55 * k })
+      pts = pts.filter(p => now - p.t < TRAIL_MS)
+
+      const rgb = document.body.classList.contains('light-mode') ? '26,26,26' : '255,255,255'
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+      ctx.shadowColor = `rgba(${rgb},.8)`; ctx.shadowBlur = 6
+
+      // trail: ONE filled ribbon (no overlapping segments, so no dots), edges smoothed with curves, faded with a gradient
+      const n = pts.length
+      if (n > 2) {
+        const L = [], R = []
+        for (let i = 0; i < n; i++) {
+          const p0 = pts[Math.max(i - 1, 0)], p1 = pts[Math.min(i + 1, n - 1)]
+          const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy) || 1
+          const life = Math.max(1 - (now - pts[i].t) / TRAIL_MS, 0)
+          const half = (0.2 + life * 2.8) * pts[i].w
+          const nx = -dy / len * half, ny = dx / len * half
+          L.push([pts[i].x + nx, pts[i].y + ny]); R.push([pts[i].x - nx, pts[i].y - ny])
+        }
+        ctx.beginPath()
+        ctx.moveTo(L[0][0], L[0][1])
+        for (let i = 1; i < n - 1; i++) ctx.quadraticCurveTo(L[i][0], L[i][1], (L[i][0] + L[i + 1][0]) / 2, (L[i][1] + L[i + 1][1]) / 2)
+        ctx.lineTo(L[n - 1][0], L[n - 1][1])
+        ctx.lineTo(R[n - 1][0], R[n - 1][1])
+        for (let i = n - 2; i > 0; i--) ctx.quadraticCurveTo(R[i][0], R[i][1], (R[i][0] + R[i - 1][0]) / 2, (R[i][1] + R[i - 1][1]) / 2)
+        ctx.lineTo(R[0][0], R[0][1])
+        ctx.closePath()
+        if (Math.hypot(hx - pts[0].x, hy - pts[0].y) > 1) {
+          const g = ctx.createLinearGradient(pts[0].x, pts[0].y, hx, hy)
+          g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},1)`)
+          ctx.fillStyle = g
+          ctx.fill()
+        }
+      }
+
+      // head: solid comet fades out while a ring grows in and a dot appears
+      ctx.shadowBlur = 12
+      ctx.fillStyle = `rgba(${rgb},${1 - k})`
+      ctx.beginPath(); ctx.arc(hx, hy, 4.5 + k * 2, 0, Math.PI * 2); ctx.fill()
+      if (k > 0.02) {
+        ctx.shadowBlur = 0
+        ctx.strokeStyle = `rgba(${rgb},${k})`; ctx.lineWidth = 2
+        ctx.beginPath(); ctx.arc(hx, hy, 6 + k * 13, 0, Math.PI * 2); ctx.stroke()
+        ctx.fillStyle = `rgba(${rgb},${k})`
+        ctx.beginPath(); ctx.arc(hx, hy, 3 * k, 0, Math.PI * 2); ctx.fill()
+      }
+    }
+    requestAnimationFrame(draw)
+  })(performance.now())
 }
 
 // magnetic hero buttons
