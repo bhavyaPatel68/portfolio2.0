@@ -17,9 +17,11 @@
   --stripe: rgba(0, 0, 0, .13);
 
   /* the track lives in a lane at the side of each section */
-  --lane: clamp(62px, 19vw, 280px);
-  --tw: calc(var(--lane) * .62);
-  --hero-tw: clamp(126px, min(25vw, 36svh), 350px);
+  --lane: clamp(80px, 21.5vw, 330px);
+  --tw: calc(var(--lane) * .72);
+  --hero-tw: var(--tw);
+  /* one width all the way round. For a wide start and finish that narrow into a slimmer track, use:
+     --lane: clamp(62px, 19vw, 280px);  --tw: calc(var(--lane) * .62);  --hero-tw: clamp(126px, min(25vw, 36svh), 350px); */
   --gutter: clamp(18px, 4.4vw, 72px);
   --bar: 60px;
 }

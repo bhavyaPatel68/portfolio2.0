@@ -44,11 +44,11 @@
     const W = main.clientWidth, H = main.offsetHeight, vh = innerHeight
     builtW = W; builtH = H
     const probe = document.createElement('div')
-    probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--lane);height:var(--hero-tw)'
+    probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--lane);height:var(--hero-tw);margin-left:var(--tw)'
     main.append(probe)
-    const lane = probe.offsetWidth, hw = probe.offsetHeight
+    const lane = probe.offsetWidth, hw = probe.offsetHeight, tw = parseFloat(getComputedStyle(probe).marginLeft)
     probe.remove()
-    const tw = lane * .62, R = lane * .9, sway = (lane - tw) / 2 * .72
+    const R = lane * .9, sway = (lane - tw) / 2 * .72
     const xr = W - lane / 2, xl = lane / 2
 
     // ---------- route ----------
@@ -75,13 +75,28 @@
     const yf = H - hw / 2 - clamp(W * .035, 24, 50)
 
     x = -W * .5; y = yh; d = `M${f(x)} ${f(y)}`
-    const small = W < 700, x0 = W * (small ? .27 : .34) // small screens skip the start line to leave room for turn 1
+    const small = W < 700, tight = small && hw > W * .25, x0 = W * (tight ? .27 : .34) // a big car on a small screen skips the start line to leave room for turn 1
     lineX(x0); startS = len()
-    lineX(Math.max(small ? 0 : W * .5, x0 + hw * (LEN / 2 + (small ? .1 : .58)))); const taperA = len()
-    lineX(Math.max(x, xr - R)); turnDown(1, xr - x); const taperB = len()
+    lineX(Math.max(small ? 0 : W * .5, x0 + hw * (LEN / 2 + (tight ? .1 : .58))))
+    // Turn 1 narrows the wide grid straight into the side lane. Each edge is its own clean quarter curve, starting and
+    // finishing level with the other, and the middle of the road is the average of the two.
+    const ri = clamp(xr - tw / 2 - x, 16, hw - tw > 2 ? hw * .42 : R - tw / 2)
+    lineX(xr - tw / 2 - ri); const taperA = len()
+    const quarter = (y0, rx, ry) => [[x, y0], [x + rx * K, y0], [x + rx, y0 + ry - ry * K], [x + rx, y0 + ry]]
+    const outerEdge = quarter(yh - hw / 2, tw + ri, hw + ri), innerEdge = quarter(yh + hw / 2, ri, ri)
+    const middle = outerEdge.map((p, i) => p.map((v, j) => (v + innerEdge[i][j]) / 2))
+    const bez = (c, u) => [0, 1].map((j) => (1 - u) ** 3 * c[0][j] + 3 * (1 - u) ** 2 * u * c[1][j] + 3 * (1 - u) * u * u * c[2][j] + u ** 3 * c[3][j])
+    d += 'C' + middle.slice(1).map((p) => p.map(f).join(' ')).join(' '); [x, y] = middle[3]; const taperB = len()
+    const reach = [0] // distance along the middle at each step of the curve
+    for (let i = 1; i <= 200; i++) { const a = bez(middle, (i - 1) / 200), b = bez(middle, i / 200); reach.push(reach[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])) }
+    const across = (q) => { // the line across the road at distance q through turn 1
+      const g = (q - taperA) / (taperB - taperA) * reach[200]; let i = 1; while (i < 200 && reach[i] < g) i++
+      const u = (i - 1 + (g - reach[i - 1]) / (reach[i] - reach[i - 1])) / 200, a = bez(outerEdge, u), b = bez(innerEdge, u)
+      return [b[0] - a[0], b[1] - a[1]]
+    }
     knots = [[0, startS], [Math.max(vh * .26, y - vh * .62), taperB]]
     sectors = []
-    const signs = [taperB - R * .8]
+    const signs = [taperA + (taperB - taperA) * .52]
     let side = 1
     for (const Y of bends) {
       down(Y - R); const a = len()
@@ -105,14 +120,22 @@
     const L0 = hw * LEN, finishAt = Math.max(taperC, endS - L0 / 2 - hw * .52)
 
     // ---------- sample it ----------
-    const width = (q) => q < taperB ? hw + (tw - hw) * ease((q - taperA) / (taperB - taperA))
+    const width = (q) => q <= taperA ? hw : q < taperB ? Math.hypot(...across(q))
       : tw + (hw - tw) * ease((q - c) / Math.max(1, finishAt - c))
     pts = []
     for (let q = 0; q <= total; q += STEP) { const p = path.getPointAtLength(q); pts.push({ x: p.x, y: p.y, w: width(q) }) }
     pts.forEach((p, i) => {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1
-      p.tx = (b.x - a.x) / l; p.ty = (b.y - a.y) / l
+      p.tx = (b.x - a.x) / l; p.ty = (b.y - a.y) / l; p.room = p.w
+      const q = i * STEP
+      if (q > taperA && q < taperB) { const [cx, cy] = across(q); p.room = p.tx * cy - p.ty * cx; p.tx = cy / p.w; p.ty = -cx / p.w }
     })
+    pts.forEach((p, i) => { // road width the car is sized to: the narrowest under it, from its middle to its front axle
+      let lo = 0, hi = p.room
+      for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (at(i * STEP + m * LEN * .32).room >= m) lo = m; else hi = m }
+      p.fit = hi
+    })
+    pts.forEach((p, i) => { p.rear = at(i * STEP + p.fit * LEN * .32).fit }) // its size as the rear tyres pass this spot
     pts.forEach((p, i) => { // signed curvature: positive turns right
       const a = pts[Math.max(0, i - 5)], b = pts[Math.min(pts.length - 1, i + 5)]
       p.k = (a.tx * b.ty - a.ty * b.tx) / (10 * STEP)
@@ -121,6 +144,13 @@
     // ---------- draw it ----------
     const off = (p, o) => `${f(p.x - p.ty * o)} ${f(p.y + p.tx * o)}` // +o is the driver's right
     const ribbon = (k, extra = 0) => 'M' + pts.map((p) => off(p, p.w * k + extra)).join('L') + 'L' + [...pts].reverse().map((p) => off(p, -p.w * k - extra)).join('L') + 'Z'
+
+    // a point e px outside the road edge, square to that edge even where the road is changing width
+    const rim = (i, sd) => { const p = pts[clamp(i, 0, pts.length - 1)]; return [p.x - p.ty * sd * p.w / 2, p.y + p.tx * sd * p.w / 2] }
+    const beyond = (i, sd, e) => {
+      const [x0, y0] = rim(i, sd), a = rim(i - 1, sd), b = rim(i + 1, sd), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      return `${f(x0 - (b[1] - a[1]) / l * sd * e)} ${f(y0 + (b[0] - a[0]) / l * sd * e)}`
+    }
 
     // kerbs go on the inside of any bend that lasts long enough to need one
     const inKerb = []
@@ -135,7 +165,7 @@
     for (let i = 0; i + block < pts.length; i += block) {
       const p = pts[i], q = pts[i + block], bend = Math.abs(p.k) * p.w, inner = Math.sign(p.k)
       const n = (i / block) % 2
-      const slab = (sd) => { kerb[n] += `M${off(p, sd * p.w * .5)}L${off(p, sd * p.w * .6)}L${off(q, sd * q.w * .6)}L${off(q, sd * q.w * .5)}Z` }
+      const slab = (sd) => { kerb[n] += `M${beyond(i, sd, 0)}L${beyond(i, sd, p.w * .1)}L${beyond(i + block, sd, q.w * .1)}L${beyond(i + block, sd, 0)}Z` }
       if (inKerb[i]) slab(inner)
       if (bend > .42) slab(-inner)
     }
@@ -143,9 +173,9 @@
     let runoff = '' // painted run-off stripes round the outside of the proper corners
     for (let j = 0; j < 4; j++) {
       let pen = false
-      pts.forEach((p) => {
+      pts.forEach((p, i) => {
         const on = Math.abs(p.k) * p.w > .42
-        if (on) runoff += (pen ? 'L' : 'M') + off(p, -Math.sign(p.k) * (p.w * .72 + j * tw * .13))
+        if (on) runoff += (pen ? 'L' : 'M') + beyond(i, -Math.sign(p.k), p.w * .22 + j * tw * .13)
         pen = on
       })
     }
@@ -167,8 +197,8 @@
     let trail = ''
     for (let i = 0; i + piece < pts.length; i += piece) {
       const run = pts.slice(i, i + piece + 1), o = LEN * .152
-      const lineAt = (sd) => 'M' + run.map((p) => off(p, sd * p.w * o)).join('L')
-      trail += `<path class="mark" d="${lineAt(1)}${lineAt(-1)}" stroke-width="${f(run[0].w * .075)}"/>`
+      const lineAt = (sd) => 'M' + run.map((p) => off(p, sd * p.rear * o)).join('L')
+      trail += `<path class="mark" d="${lineAt(1)}${lineAt(-1)}" stroke-width="${f(run[0].rear * .075)}"/>`
     }
 
     const signSvg = small ? '' : signs.map((q, i) => {
@@ -188,7 +218,7 @@
       <path class="asphalt" d="${ribbon(.475)}"/>
       <path class="rubber" d="${ribbon(.3)}"/><path class="rubber" d="${ribbon(.2)}"/>
       <path fill="url(#grain)" d="${ribbon(.475)}"/>
-      <g class="paint"><path d="${slot}"/>${small ? '' : `<path d="${chequer(startS + L0 / 2 + hw * .28, hw / 12, 3)}"/>`}<path d="${chequer(finishAt, hw / 12, 5)}"/></g>
+      <g class="paint"><path d="${slot}"/>${tight ? '' : `<path d="${chequer(startS + L0 / 2 + hw * .28, hw / 12, 3)}"/>`}<path d="${chequer(finishAt, hw / 12, 5)}"/></g>
       ${paint}
       <g>${trail}</g>
       <g class="pool">${pools}</g>
@@ -211,7 +241,7 @@
 
   function place() {
     // front and rear axles both sit on the racing line, so the car swings through corners properly
-    const w = at(s).w, L = w * LEN
+    const i0 = clamp(s / STEP, 0, pts.length - 1.001), n0 = Math.floor(i0), L = (pts[n0].fit + (pts[n0 + 1].fit - pts[n0].fit) * (i0 - n0)) * LEN
     const mix = (q) => { const i = clamp(q / STEP, 0, pts.length - 1.001), n = Math.floor(i), t = i - n, a = pts[n], b = pts[n + 1]; return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t] }
     const [ax, ay] = mix(s + L * .32), [bx, by] = mix(s - L * .32)
     car.style.transform = `translate3d(${(ax + bx) / 2}px,${(ay + by) / 2}px,0) rotate(${Math.atan2(ay - by, ax - bx)}rad) scale(${L / (CAR.body * S)})`
