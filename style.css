@@ -9,7 +9,7 @@
   --hero-bg: var(--rosso);      --hero-ink: #fff;
   --about-bg: #fff;             --about-ink: #121214;   --about-mark: #c4001a;
   --skills-bg: var(--giallo);   --skills-ink: #121214;
-  --projects-bg: #121214;       --projects-ink: #fff;     --sheen: .13;  --weave-shade: rgba(0, 0, 0, 0);
+  --projects-bg: #121214;       --projects-ink: #fff;     --carbon-shade: rgba(0, 0, 0, 0);
   --contact-bg: var(--rosso);   --contact-ink: #fff;
   --panel: #fff;                --panel-ink: #121214;   --field: #6d6d74;
 
@@ -28,7 +28,7 @@
   --hero-bg: #6d0010;
   --about-bg: #0d0d0f;    --about-ink: #f4f4f5;  --about-mark: #ff5a6b;
   --skills-bg: #1b1b1e;   --skills-ink: #ffe100;
-  --projects-bg: #0d0d0f;  --sheen: .07;  --weave-shade: rgba(0, 0, 0, .3);
+  --projects-bg: #0d0d0f;  --carbon-shade: rgba(0, 0, 0, .35);
   --contact-bg: #6d0010;
   --panel: #17171a;       --panel-ink: #f4f4f5;  --field: #8b8b94;
   --asphalt: #2c2d32;
@@ -152,15 +152,12 @@ picture { display: block; }
 .tyre text { font-family: Archivo, sans-serif; font-weight: 900; font-style: italic; font-stretch: 125%; }
 
 /* ---------- projects ---------- */
-/* carbon fiber: a small woven tile, with soft light catching the lacquer on top */
+/* dry forged carbon: matte chopped flakes, in a tile that repeats without seams */
 .projects {
   color: var(--projects-ink);
   background:
-    radial-gradient(90% 34% at 12% 4%, rgba(255, 255, 255, var(--sheen)), transparent 72%),
-    radial-gradient(80% 30% at 88% 52%, rgba(255, 255, 255, calc(var(--sheen) * .8)), transparent 72%),
-    radial-gradient(90% 30% at 20% 100%, rgba(255, 255, 255, calc(var(--sheen) * .7)), transparent 72%),
-    linear-gradient(var(--weave-shade), var(--weave-shade)),
-    url("assets/carbon.svg") 0 0 / 24px 24px,
+    linear-gradient(var(--carbon-shade), var(--carbon-shade)),
+    url("assets/forged-carbon.webp") 0 0 / 470px 470px,
     var(--projects-bg);
 }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 5vw, 76px) clamp(24px, 3vw, 48px); margin-top: clamp(32px, 4vw, 60px); }
