@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>Hot Lap at Spa | Bhavya Patel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="A time trial around Spa-Francorchamps in your browser. Race the ghost, chase gold.">
+  <meta name="theme-color" content="#0d0d0f">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+  <link href="game.css" rel="stylesheet">
+  <script src="spa.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+
+<body class="in-menu">
+  <canvas id="view" aria-label="Hot Lap race view"></canvas>
+
+  <div class="hud" id="hud">
+    <div class="clock">
+      <div class="time" id="time">0:00.000</div>
+      <div class="delta" id="delta"></div>
+      <div class="ref" id="ref"></div>
+    </div>
+    <div class="corner" id="corner"></div>
+    <div class="dash">
+      <div class="gear" id="gear">1</div>
+      <div><b id="speed">0</b> km/h<div class="pedals"><i id="p-brake"></i><i id="p-gas"></i></div></div>
+    </div>
+    <svg class="map" id="map" aria-hidden="true"></svg>
+    <p class="note" id="note" role="status"></p>
+    <button class="hud-btn" id="pause" type="button">Pause</button>
+  </div>
+
+  <div class="touch" id="touch" aria-hidden="true">
+    <div class="steer" id="steer"><span id="knob"></span><em>Slide to steer</em></div>
+    <div class="brake" id="brake">Brake</div>
+  </div>
+
+  <main class="menu" id="menu">
+    <div class="card">
+      <a class="home" href="index.html">Bhavya Patel</a>
+      <h1 id="menu-title">Hot Lap</h1>
+      <p class="sub" id="menu-sub">Spa-Francorchamps. One car, one lap, no excuses.</p>
+      <p class="buttons">
+        <button class="btn" id="go" type="button" disabled>Loading the track</button>
+        <button class="btn line" id="restart" type="button" hidden>Restart lap</button>
+      </p>
+      <dl class="medals">
+        <div class="gold"><dt>Gold</dt><dd id="m0"></dd></div>
+        <div class="silver"><dt>Silver</dt><dd id="m1"></dd></div>
+        <div class="bronze"><dt>Bronze</dt><dd id="m2"></dd></div>
+        <div class="you"><dt>Your best</dt><dd id="best">No time yet</dd></div>
+      </dl>
+      <div class="how keys">
+        <p><kbd>&larr;</kbd><kbd>&rarr;</kbd> steer</p><p><kbd>&uarr;</kbd> gas</p><p><kbd>&darr;</kbd> brake</p>
+        <p><kbd>R</kbd> restart lap</p><p><kbd>Esc</kbd> pause</p><p>WASD and gamepads work too</p>
+      </div>
+      <p class="how taps">Slide your left thumb to steer and hold Brake with your right. The gas is automatic.</p>
+      <p class="tip">Follow the line on the road: green is flat out, yellow is close, red means brake.</p>
+      <div class="options">
+        <button type="button" id="o-cam">Camera: chase</button>
+        <button type="button" id="o-line" aria-pressed="true">Racing line: on</button>
+        <button type="button" id="o-ghost" aria-pressed="true">Ghost: on</button>
+        <button type="button" id="o-sound" aria-pressed="false">Sound: off</button>
+      </div>
+    </div>
+  </main>
+</body>
+
+</html>
