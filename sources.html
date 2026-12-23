@@ -1,130 +1,66 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<title>Sources | Bhavya Patel</title>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="assets/logo.png">
-<link href="style.css" rel="stylesheet" type="text/css" />
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <title>Sources | Bhavya Patel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Credits for the code, pictures and fonts on Bhavya Patel's portfolio, and thanks to the people who helped.">
+  <meta name="theme-color" content="#0d0d0f">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+  <script>
+    // set saved preferences before the first paint so nothing flashes
+    document.documentElement.classList.add('js')
+    try {
+      if (localStorage.getItem('race') === 'night') document.documentElement.classList.add('night')
+      if (localStorage.getItem('largeFont') === 'active') document.documentElement.classList.add('large')
+    } catch (e) {}
+  </script>
+  <script src="script.js" defer></script>
 </head>
+
 <body>
-<a class="skip-link" href="#sources">Skip to content</a>
-<div class="navbar">
-<div class="navbar-left">
-<img src="assets/logo.png" alt="Ferrari Logo" class="navbar-logo">
-<a href="#hero" class="navbar-h1-link"><h1 class="navbar-h1">Bhavya Patel</h1></a>
-</div>
-<div class="nav-links">
-  <a href="index.html#about-me">About Me</a>
-  <a href="index.html#skills">Skills</a>
-  <a href="index.html#projects">Projects</a>
-  <a href="index.html#contact">Contact</a>
-  <a href="index.html">Portfolio</a>
-  <button id="font-toggle" class="font-toggle-btn" aria-label="Toggle font size">
-  <img src="assets/font.svg" id="font-size" alt="Switch font size">
-</button>
-<button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle light and dark mode">
-  <img src="assets/lightIcon.svg" id="theme-icon" alt="Switch to light mode">
-</button>
-</div>
-</div>
-<div class="stripe-bar">
-<div class="stripe red"></div>
-<div class="stripe white"></div>
-<div class="stripe blue"></div>
-</div>
-<div class="hero" id="hero">
-<p class="hero-label">Crediting</p>
-<h2 class="hero-name">Sources</h2>
-<p>Where the code, pictures and fonts came from</p>
-</div>
-<div class="stripe-bar-skinny"><div class="s s-red-skinny"></div><div class="s s-white-skinny"></div><div class="s s-blue-skinny"></div></div>
-<div class="skills-bg">
-<div class="section-wrap" id="sources">
-<div class="eyebrow reveal">
-<div class="eyebrow-rule"></div>
-</div>
-<h2 class="section-h reveal">Sources</h2>
-<div class="skills-grid stagger">
-<div class="skill-card">
+  <a class="skip-link" href="#sources">Skip to content</a>
 
-<div class="skill-name">F1 Car Picture</div>
-  <p class="skill-desc">
-            Picture (scroll down)
-<a href="https://www.ferrari.com/en-EN/formula1/sf-26" class = "source-links" target="_blank" rel="noopener noreferrer">ferrari.com</a>.
-</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">Moving F1 Car</div>
-<p class="skill-desc">
-            Scroll animation technique adapted from
-<a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/getBoundingClientRect" class = "source-links" target="_blank" rel="noopener noreferrer">move car</a>. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" class = "source-links" target="_blank" rel="noopener noreferrer">performance issue</a>.
-</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">Fonts &amp; Icons</div>
-<p class="skill-desc">
-            Fonts/Dark and light mode icons
-<a href="https://fonts.google.com/specimen/Orbitron" class = "source-links" target="_blank" rel="noopener noreferrer">Fonts</a>.
-<a href = "https://fonts.google.com/icons?selected=Material+Symbols+Outlined:dark_mode:FILL@1;wght@400;GRAD@0;opsz@24&icon.query=dark+mode&icon.size=24&icon.color=%23e8eaed"class = "source-links" target="_blank" rel="noopener noreferrer">Dark </a>
-<a href = "https://fonts.google.com/icons?selected=Material+Symbols+Outlined:light_mode:FILL@1;wght@400;GRAD@0;opsz@24&icon.query=light+mode&icon.size=24&icon.color=%23e8eaed"class = "source-links" target="_blank" rel="noopener noreferrer">Light</a>
-</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">Light and Dark Mode Toggle</div>
-<p class="skill-desc">
-            Youtube video explaining how to switch between light and dark mode.
-<a href="https://www.youtube.com/watch?v=_gKEUYarehE" class = "source-links"target="_blank" rel="noopener noreferrer">Youtube</a>.
-</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">Working contact form</div>
-<p class="skill-desc">
-            Youtube video explaining how to use emailjs and syntax for it.
-<a href="https://www.youtube.com/watch?v=BgVjild0C9A" class = "source-links"target="_blank" rel="noopener noreferrer">Youtube</a>.
-</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">Working contact form</div>
-<p class="skill-desc">
-            Website that does the email functions and teaches you how to install it.
-<a href="https://www.emailjs.com/docs/sdk/installation/" class = "source-links"target="_blank" rel="noopener noreferrer">EmailJS.com</a>.
-</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">TA Help</div>
-<p class="skill-desc">Thank you to Tanay, Tyoshi, and Jack for being such awesome TA's both in helping me out and making catapult more fun.</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">Maggie and Jill</div>
-<p class="skill-desc">Thank you to Maggie and Jill for making nextech catapult possible and helping with any problem.</p>
-<hr class="bar-track">
-</div>
-<div class="skill-card">
-<div class="skill-name">Instructors</div>
-<p class="skill-desc">Thank you to Julie Mitchel, Lucas Matte, Sam Stevens, and Jim Lyst for teaching me most of the things I know about web development.</p>
-<hr class="bar-track">
-</div>
-</div>
-</div>
-</div>
-<div class="stripe-bar">
-<div class="stripe red"></div>
-<div class="stripe white"></div>
-<div class="stripe blue"></div>
-</div>
-<footer>
-<p>Bhavya Patel © 2026 | Forza Ferrari</p>
-</footer>
-<script src="script.js"></script>
+  <header class="bar">
+    <a class="bar-name" href="index.html">Bhavya Patel</a>
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
+    <nav class="menu" id="menu" aria-label="Main">
+      <a href="index.html#about-me">About</a>
+      <a href="index.html#skills">Skills</a>
+      <a href="index.html#projects">Projects</a>
+      <a href="index.html#contact">Contact</a>
+      <button id="font-toggle" type="button" aria-pressed="false">Larger text</button>
+      <button id="theme-toggle" type="button" aria-pressed="false">Night race</button>
+    </nav>
+  </header>
 
+  <main class="sources" id="sources">
+    <h1>The pit crew</h1>
+    <p class="lead">No car gets round without one. These are the people who helped me, and where the code, pictures and fonts came from.</p>
+    <h2>Thanks</h2>
+    <dl class="credits">
+      <div><dt>Tanay, Tyoshi and Jack</dt><dd>Thank you for being such awesome TAs, both in helping me out and making Catapult more fun.</dd></div>
+      <div><dt>Maggie and Jill</dt><dd>Thank you for making NexTech Catapult possible and helping with any problem.</dd></div>
+      <div><dt>Julie Mitchel, Lucas Matte, Sam Stevens and Jim Lyst</dt><dd>Thank you for teaching me most of the things I know about web development.</dd></div>
+    </dl>
+    <h2>Sources</h2>
+    <dl class="credits">
+      <div><dt>F1 car picture</dt><dd>The SF-26 from above, from <a href="https://www.ferrari.com/en-EN/formula1/sf-26" target="_blank" rel="noopener noreferrer">ferrari.com</a>.</dd></div>
+      <div><dt>Car that follows the scroll</dt><dd>Built with <a href="https://developer.mozilla.org/en-US/docs/Web/API/SVGGeometryElement/getPointAtLength" target="_blank" rel="noopener noreferrer">getPointAtLength</a> to find points along the track, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/getBoundingClientRect" target="_blank" rel="noopener noreferrer">getBoundingClientRect</a> to find the sections, and <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" target="_blank" rel="noopener noreferrer">requestAnimationFrame</a> to keep it smooth.</dd></div>
+      <div><dt>Font</dt><dd><a href="https://fonts.google.com/specimen/Archivo" target="_blank" rel="noopener noreferrer">Archivo</a> from Google Fonts.</dd></div>
+      <div><dt>Light and dark mode</dt><dd>Learned from <a href="https://www.youtube.com/watch?v=_gKEUYarehE" target="_blank" rel="noopener noreferrer">this YouTube video</a> on switching between modes. Here it's a day race and a night race.</dd></div>
+      <div><dt>Working contact form</dt><dd>Sent by EmailJS. I followed <a href="https://www.youtube.com/watch?v=BgVjild0C9A" target="_blank" rel="noopener noreferrer">this YouTube video</a> and the <a href="https://www.emailjs.com/docs/sdk/installation/" target="_blank" rel="noopener noreferrer">EmailJS install guide</a>.</dd></div>
+    </dl>
+  </main>
+
+  <footer>
+    <p class="foot"><span>Bhavya Patel, 2026. Forza Ferrari.</span> <a href="index.html">Back to the portfolio</a></p>
+  </footer>
 </body>
+
 </html>

@@ -2,202 +2,202 @@
 <html lang="en">
 
 <head>
-  <title>Bhavya Patel's Portfolio</title>
   <meta charset="utf-8">
+  <title>Bhavya Patel | Student developer</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Portfolio of Bhavya Patel, a student developer in Evansville, Indiana. Web projects, skills, and contact info.">
-  <meta name="theme-color" content="#C8102E">
+  <meta name="description" content="Portfolio of Bhavya Patel, a student developer in Evansville, Indiana. Scroll to drive a lap through his projects, skills and contact info.">
+  <meta name="theme-color" content="#0d0d0f">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Bhavya Patel's Portfolio">
-  <meta property="og:description" content="Student developer in Evansville, Indiana. Web projects, skills, and contact info.">
+  <meta property="og:title" content="Bhavya Patel | Student developer">
+  <meta property="og:description" content="Scroll to drive a lap through my projects, skills and contact info.">
+  <meta property="og:image" content="https://bhavyapatel68.github.io/portfolio/assets/social-card.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Bhavya Patel","jobTitle":"Student developer","address":{"@type":"PostalAddress","addressLocality":"Evansville","addressRegion":"IN"},"sameAs":["https://github.com/bhavyapatel68","https://www.linkedin.com/in/bhavya-j-patel/"]}</script>
-  <link rel="icon" href="assets/logo.png">
-  <link href="style.css" rel="stylesheet" type="text/css" />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
-    <script type="text/javascript"
-            src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js">
-    </script>
-    <script type="text/javascript">
-      (function(){
-          emailjs.init({
-            publicKey: "oihFrGir6DXIRAf3v",
-              limitRate: {
-                id: 'app',
-                throttle: 60000,
-              },
-          });
-      })();
-    </script>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="assets/car.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+  <link href="style.css" rel="stylesheet">
+  <script>
+    // set saved preferences before the first paint so nothing flashes
+    document.documentElement.classList.add('js')
+    try {
+      if (localStorage.getItem('race') === 'night') document.documentElement.classList.add('night')
+      if (localStorage.getItem('largeFont') === 'active') document.documentElement.classList.add('large')
+    } catch (e) {}
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="track.js" defer></script>
 </head>
 
 <body>
-<a class="skip-link" href="#about-me">Skip to content</a>
+  <a class="skip-link" href="#about-me">Skip to content</a>
 
-  <div class="navbar">
-  <div class="navbar-left">
-<img src="assets/logo.png" alt="Ferrari Logo" class="navbar-logo">
-  <a href="#car-div" class="navbar-h1-link"><h1>Bhavya Patel</h1></a>
-</div>
-<div class="nav-links">
-  <a href="#about-me">About Me</a>
-  <a href="#skills">Skills</a>
-  <a href="#projects">Projects</a>
-  <a href="#contact">Contact</a>
-  <a href="sources.html">Sources</a>
-  <button id="font-toggle" class="font-toggle-btn" aria-label="Toggle font size">
-  <img src="assets/font.svg" id="font-size" alt="Switch font size">
-</button>
-<button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle light and dark mode">
-  <img src="assets/lightIcon.svg" id="theme-icon" alt="Switch to light mode">
-</button>
-</div>
-</div>
-
-  <div class="stripe-bar-top">  
-    <div class="stripe red"></div>
-    <div class="stripe white"></div>
-    <div class="stripe blue"></div>
-  </div>
-<div id = "car-div">
-    <img src="assets/ferrari.png" alt="Ferrari F1 Car" id="ferrari-car">
-</div>
-<div class="hero">
-
-    <div class="start-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-
-    <p class="hero-label">PORTFOLIO OF</p>
-
-    <h2 class="hero-name">Bhavya Patel</h2>
-
-    <p>Developer | Evansville, IN</p>
-
-    <ul class="hero-stats">
-      <li><span>Team</span><b>Ferrari</b></li>
-      <li><span>Projects</span><b>3</b></li>
-      <li><span>Stack</span><b>Python / Java / Web</b></li>
-      <li><span>Evansville time</span><b id="local-time">--:--:--</b></li>
-    </ul>
-
-    <a href="#projects" class="red-button">View Projects</a>
-    <a href="#contact" class="red-button ghost-button">Get in touch</a>
-
-  </div>
-
-<div class="stripe-bar-skinny"><div class="s s-red-skinny"></div><div class="s s-white-skinny"></div><div class="s s-blue-skinny"></div></div>
-
-<div id="about-me">
-    <h2 class="about-me_h2">About Me</h2>
-
-    <p class="about-me_p">Hello! I'm Bhavya Patel, a student and aspiring developer based in Evansville, Indiana. I enjoy creating any kind of software including web applications and desktop programs. Outside of programming I like to play golf, video games, and watch every lap for Formula 1. Forza Ferrari.</p>
-    <img src="assets/profile.png" alt="Bhavya Patel Profile Picture" class="profile-pic">
-  </div>
-
-  <div class="stripe-bar-skinny"><div class="s s-red-skinny"></div><div class="s s-white-skinny"></div><div class="s s-blue-skinny"></div></div>
-
-   <div class="skills-bg">
-   <div class="section-wrap" id="skills">
-     <div class="eyebrow reveal">
-       <div class="eyebrow-rule"></div>
-     </div>
-     <h2 class="skills_h2">Skills</h2>
-
-
-     <div class="skills-grid stagger">
-
-
-       <div class="skill-card">
-         <div class="skill-name">Web Development</div>
-         <p class="skill-desc">I picked up the fundamentals of web development through my NexTech internship and on my own.</p>
-         <hr class = "bar-track">
-       </div>
-
-
-       <div class="skill-card">
-         <div class="skill-name">Java</div>
-         <p class="skill-desc">I also code in Java, building everything from useful applications to fun games.</p>
-         <hr class = "bar-track">
-       </div>
-
-
-       <div class="skill-card">
-         <div class="skill-name">Python</div>
-         <p class="skill-desc">Python is the language I know best and can do the most with.</p>
-         <hr class = "bar-track">
-       </div>
-
-
-     </div>
-   </div>
- </div>
-
-
-  <div class="stripe-bar-skinny"><div class="s s-red-skinny"></div><div class="s s-white-skinny"></div><div class="s s-blue-skinny"></div></div>
-  <div class="road">  <img src="assets/invertedFerrari.png" alt="Ferrari F1 car driving across the road" id="invert-ferrari-car"></div>
-    <div class="stripe-bar-skinny"><div class="s s-red-skinny"></div><div class="s s-white-skinny"></div><div class="s s-blue-skinny"></div></div>
-
-  <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee-track"></div></div>
-
-  <div id="projects">
-    <h2 class = "projects_h2">Projects</h2>
-    <a class="project-card" href="https://bhavyapatel68.github.io/int-u2-project-starter-code-2/" target="_blank" rel="noopener noreferrer" aria-label="Mens Mental Health Awareness project">
-      <h3>Mens Mental Health Awareness</h3>
-      <p>I made this website to advocate the importance of men's mental health because too many men feel pressured to hide their emotions and struggles. This can prevent them from seeking help when they need it most. By raising awareness, we can encourage open conversations and support better mental well-being for everyone.</p>
-    </a>
-
-    <a class="project-card" href="https://bhavyapatel68.github.io/int-u3-project-starter-code/" target="_blank" rel="noopener noreferrer" aria-label="F1 story project">
-      <h3>F1 story</h3>
-      <p>This website is a fun game about being a F1 driver. In the game you get to choose your own adventure and have different outcomes depending on your choices and by the way there is a secret way you can win the race if you choose all the right options.</p>
-    </a>
-    <a class="project-card" href="https://bhavyapatel68.github.io/rockPaperSissors/" target="_blank" rel="noopener noreferrer" aria-label="Rock paper scissors project">
-  <h3>Rock paper scissors game</h3>
-  <p>This is a very barebones simple website version of the game rock paper scissors. In the game you get put against a robot that randomly picks rock paper or scissors and you can choose from 3 different buttons. The website also keeps track of your score including if you tied.</p>
-</a>
-  </div>
-
-  <div class="stripe-bar-skinny"><div class="s s-red-skinny"></div><div class="s s-white-skinny"></div><div class="s s-blue-skinny"></div></div>
-
-  <div class="skills-bg">
-  <div class="section-wrap" id="contact">
-    <div class="eyebrow reveal">
-      <div class="eyebrow-rule"></div>
+  <header class="bar">
+    <a class="bar-name" href="#top">Bhavya Patel</a>
+    <div class="telemetry" aria-hidden="true">
+      <span class="t-lap" id="t-lap">0:00.0</span>
+      <span class="t-speed"><b id="t-speed">0</b> km/h</span>
+      <span class="t-gear" id="t-gear">N</span>
     </div>
-    <h2 class="contact_h2">Contact</h2>
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="menu">Menu</button>
+    <nav class="menu" id="menu" aria-label="Main">
+      <a href="#about-me">About</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+      <button id="font-toggle" type="button" aria-pressed="false">Larger text</button>
+      <button id="theme-toggle" type="button" aria-pressed="false">Night race</button>
+    </nav>
+  </header>
 
-    <div class="contact-card">
-<img src="assets/finishline-clean-image2.0.png" alt="Finish line" id="finish-line">
-<img src="assets/ferrari.png" alt="bottom Ferrari F1 Car" id="bottom-ferrari-car">
-  <p class="contact-text">If you want to talk about anything even F1 contact me below.</p>
+  <main id="top">
+    <!-- track.js draws the circuit and car in here -->
+    <div id="circuit" aria-hidden="true"></div>
 
-  <div class="contact-info-box">
-    <p class="contact-info-item"><strong>Email: </strong><a href="mailto:bp534532@gmail.com">bp534532@gmail.com</a> </p>
-<p class="contact-info-item"><strong>GitHub:</strong> <a href="https://github.com/bhavyapatel68" target="_blank" rel="noopener noreferrer" class="github-link">Bhavya's GitHub</a></p>
-<p class="contact-info-item"><strong>LinkedIn:</strong> <a href="https://www.linkedin.com/in/bhavya-j-patel/" target="_blank" rel="noopener noreferrer" class="github-link">Bhavya's LinkedIn</a></p>
-  </div>
+    <section class="hero" id="hero">
+      <div class="in">
+        <h1>Bhavya <span>Patel</span></h1>
+        <div class="hero-row">
+          <div>
+            <p class="lead">Student developer in Evansville, Indiana. I build web apps, desktop programs and games.</p>
+            <p class="actions">
+              <a class="btn" href="#projects">See my projects</a>
+              <a class="btn line" href="#contact">Get in touch</a>
+            </p>
+          </div>
+          <div class="start">
+            <button class="gantry" id="gantry" type="button" aria-describedby="gantry-msg">
+              <span class="pods" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span id="gantry-label">Test your reaction</span>
+            </button>
+            <p id="gantry-msg" role="status">Scroll to drive.</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-  <div class="contact-form-box">
-    <h3 class="contact-form-title">Send me a message</h3>
-    <form id="contactForm">
-    <input type="text" id="contactName" name="name" placeholder="Your Name" autocomplete="name" required>
-    <input type="email" id="contactEmail" name="email" placeholder="Your Email" autocomplete="email" required>
-    <input type="text" id="contactSubject" name="subject" placeholder="Subject" required>
-    <textarea id="contactMessage" name="message" placeholder="Your Message" rows="4" required></textarea>
-    <button class="red-button" type="submit">Send</button>
-    <p id="formStatus" class="form-status" role="status" aria-live="polite"></p>
-</form>
-  </div>
-</div>
-  </div>
-</div>
+    <section class="about lane-r" id="about-me">
+      <picture>
+        <source media="(max-width: 860px)" srcset="assets/profile-small.webp">
+        <img class="portrait" src="assets/profile.webp" width="837" height="971" alt="Bhavya Patel in glasses and a brown T-shirt, leaning on a railing by the water after sunset">
+      </picture>
+      <div class="in">
+        <h2>About me</h2>
+        <p class="lead">I'm Bhavya, a student and aspiring developer. I enjoy creating any kind of software, from web applications to desktop programs.</p>
+        <p>Outside of programming I like to play golf and video games, and I watch every lap of Formula 1.</p>
+        <dl class="facts">
+          <div><dt>Base</dt><dd>Evansville, Indiana</dd></div>
+          <div><dt>Team</dt><dd>Ferrari</dd></div>
+          <div><dt>Strongest language</dt><dd>Python</dd></div>
+          <div><dt>Internship</dt><dd>NexTech</dd></div>
+        </dl>
+      </div>
+    </section>
 
-  <div class="stripe-bar">
-    <div class="stripe red"></div>
-    <div class="stripe white"></div>
-    <div class="stripe blue"></div>
-  </div>
+    <section class="skills lane-l" id="skills">
+      <div class="in">
+        <h2>Skills</h2>
+        <p class="lead">Three compounds, picked to suit the job.</p>
+        <ul class="tyres">
+          <li>
+            <div class="tyre" data-word="Python" data-band="#e8112d"></div>
+            <h3>Python</h3>
+            <p class="compound">Soft, my quickest</p>
+            <p>The language I know best and can do the most with.</p>
+          </li>
+          <li>
+            <div class="tyre" data-word="Java" data-band="#ffd800"></div>
+            <h3>Java</h3>
+            <p class="compound">Medium, the all-rounder</p>
+            <p>I use it for everything from useful applications to fun games.</p>
+          </li>
+          <li>
+            <div class="tyre" data-word="Web" data-band="#ffffff"></div>
+            <h3>Web development</h3>
+            <p class="compound">Hard, built up over time</p>
+            <p>I picked up the fundamentals in my NexTech internship and on my own.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="projects lane-r" id="projects">
+      <div class="in">
+        <h2>Projects</h2>
+        <div class="grid">
+          <a class="project big" href="https://bhavyapatel68.github.io/int-u3-project-starter-code/" target="_blank" rel="noopener noreferrer">
+            <span class="shot"><img src="assets/project-f1-story.webp" width="1200" height="750" loading="lazy" alt="F1 Story start screen asking the player to choose an F1 team"></span>
+            <span class="copy">
+              <h3>F1 Story</h3>
+              <span class="p">A choose-your-own-adventure game about being an F1 driver. Your choices change the outcome, and there's a secret way to win the race if you pick all the right options.</span>
+              <span class="go">Play the game<span class="sr"> (opens in a new tab)</span></span>
+            </span>
+          </a>
+          <a class="project" href="https://bhavyapatel68.github.io/int-u2-project-starter-code-2/" target="_blank" rel="noopener noreferrer">
+            <span class="shot"><img src="assets/project-mental-health.webp" width="1200" height="750" loading="lazy" alt="Men's mental health month website home page"></span>
+            <span class="copy">
+              <h3>Men's Mental Health Awareness</h3>
+              <span class="p">Too many men feel pressured to hide their emotions and struggles, which can keep them from getting help when they need it most. I made this site to encourage open conversations and better support.</span>
+              <span class="go">Visit the site<span class="sr"> (opens in a new tab)</span></span>
+            </span>
+          </a>
+          <a class="project" href="https://bhavyapatel68.github.io/rockPaperSissors/" target="_blank" rel="noopener noreferrer">
+            <span class="shot"><img src="assets/project-rock-paper-scissors.webp" width="1200" height="750" loading="lazy" alt="Rock Paper Scissors game with a scoreboard for you, ties and the robot"></span>
+            <span class="copy">
+              <h3>Rock Paper Scissors</h3>
+              <span class="p">A simple web version of the classic. You play against a robot that picks at random, and the site keeps score, ties included.</span>
+              <span class="go">Play the game<span class="sr"> (opens in a new tab)</span></span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact lane-l" id="contact">
+      <div class="in">
+        <div>
+          <h2>Get in touch</h2>
+          <p class="lead">If you want to talk about anything, even F1, send me a message.</p>
+          <ul class="links">
+            <li><a href="mailto:bp534532@gmail.com">bp534532@gmail.com</a></li>
+            <li><a href="https://github.com/bhavyapatel68" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+            <li><a href="https://www.linkedin.com/in/bhavya-j-patel/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          </ul>
+          <p class="clock">It's <span id="local-time">race day</span> in Evansville.</p>
+        </div>
+        <form id="contactForm" action="mailto:bp534532@gmail.com" method="post" enctype="text/plain">
+          <label for="contactName">Name</label>
+          <input type="text" id="contactName" name="name" autocomplete="name" required>
+          <label for="contactEmail">Email</label>
+          <input type="email" id="contactEmail" name="email" autocomplete="email" required>
+          <label for="contactSubject">Subject</label>
+          <input type="text" id="contactSubject" name="subject" required>
+          <label for="contactMessage">Message</label>
+          <textarea id="contactMessage" name="message" rows="4" required></textarea>
+          <button class="btn dark" type="submit">Send message</button>
+          <p id="formStatus" class="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="finish"></div>
+    </section>
+  </main>
+
   <footer>
-    <p>Bhavya Patel 2026 - Forza Ferrari</p>
+    <div class="result" id="result">
+      <p class="result-title" id="result-title" role="status">Drive from the grid to the flag to set a lap time.</p>
+      <dl>
+        <div><dt>Sector 1</dt><dd id="s1" class="dim">0.000</dd></div>
+        <div><dt>Sector 2</dt><dd id="s2" class="dim">0.000</dd></div>
+        <div><dt>Sector 3</dt><dd id="s3" class="dim">0.000</dd></div>
+        <div class="lap"><dt>Lap</dt><dd id="lap" class="dim">0:00.000</dd></div>
+        <div><dt>Your best</dt><dd id="best" class="dim">0:00.000</dd></div>
+      </dl>
+    </div>
+    <p class="foot"><span>Bhavya Patel, 2026. Forza Ferrari.</span> <a href="#top" id="again">Back to the grid</a> <a href="sources.html">Sources and thanks</a></p>
   </footer>
-    <script src="script.js"></script>
 </body>
 
 </html>
