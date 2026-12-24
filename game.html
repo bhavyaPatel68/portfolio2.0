@@ -7,8 +7,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="A time trial around Spa-Francorchamps in your browser. Race the ghost, chase gold.">
   <meta name="theme-color" content="#0d0d0f">
-  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
-  <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/bp-icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/bp-icon-192.png">
+  <link rel="apple-touch-icon" href="assets/bp-icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
@@ -58,15 +59,17 @@
       </dl>
       <div class="how keys">
         <p><kbd>&larr;</kbd><kbd>&rarr;</kbd> steer</p><p><kbd>&uarr;</kbd> gas</p><p><kbd>&darr;</kbd> brake</p>
-        <p><kbd>R</kbd> restart lap</p><p><kbd>Esc</kbd> pause</p><p>WASD and gamepads work too</p>
+        <p><kbd>R</kbd> restart lap</p><p><kbd>Esc</kbd> pause</p><p>WASD and gamepads work too</p><p>Click and drag to look around</p>
       </div>
-      <p class="how taps">Slide your left thumb to steer and hold Brake with your right. The gas is automatic.</p>
+      <p class="how taps">Slide your left thumb to steer and hold Brake with your right. The gas is automatic. Drag the top of the screen to look around.</p>
       <p class="tip">Follow the line on the road: green is flat out, yellow is close, red means brake.</p>
       <div class="options">
         <button type="button" id="o-cam">Camera: chase</button>
         <button type="button" id="o-line" aria-pressed="true">Racing line: on</button>
         <button type="button" id="o-ghost" aria-pressed="true">Ghost: on</button>
         <button type="button" id="o-sound" aria-pressed="false">Sound: off</button>
+        <label>Graphics: <select id="o-gfx"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra High</option></select></label>
+        <p id="gfx-tip" hidden>Changing graphics restarts the lap.</p>
       </div>
     </div>
   </main>

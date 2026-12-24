@@ -4,7 +4,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: non
 h1, p, dl, dd { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#view.held { cursor: grabbing; }
 
 /* ---------- hud ---------- */
 .hud { position: fixed; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; }
@@ -46,9 +47,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .is-touch .map { bottom: auto; top: calc(max(16px, env(safe-area-inset-top)) + 56px); height: 130px; }
 
 /* ---------- menu ---------- */
-.menu { position: fixed; inset: 0; overflow-y: auto; display: none; }
+.menu { position: fixed; inset: 0 auto 0 0; width: min(100%, 600px); overflow-y: auto; display: none; } /* no wider than the panel, so the picture beside it can be dragged */
 .in-menu .menu { display: block; }
-.card { min-height: 100%; width: min(100%, 600px); background: var(--rosso); padding: 22px clamp(20px, 4vw, 48px) 28px; display: flex; flex-direction: column; justify-content: center; }
+.card { min-height: 100%; background: var(--rosso); padding: 22px clamp(20px, 4vw, 48px) 28px; display: flex; flex-direction: column; justify-content: center; }
 .home { align-self: flex-start; margin-bottom: auto; padding: 10px 0; color: #fff; font-weight: 850; font-style: italic; font-stretch: 125%; text-decoration: none; }
 .home:hover { text-decoration: underline; text-underline-offset: 6px; }
 h1 { font-size: clamp(3.2rem, 7.4vw, 6.2rem); line-height: .9; font-weight: 900; font-style: italic; font-stretch: 125%; letter-spacing: -.04em; margin: 18px 0 14px -.03em; }
@@ -75,6 +76,9 @@ kbd { display: inline-block; min-width: 32px; padding: 3px 9px; margin-right: 5p
 .options { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 18px 0 auto; }
 .options button { min-height: 44px; padding: 0; background: none; border: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .options button:hover { color: var(--giallo); }
+.options label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
+.options select { min-height: 36px; padding: 0 10px; font: inherit; color: #121214; background: #fff; border: 0; border-radius: 0; cursor: pointer; }
+.options p { flex-basis: 100%; }
 
 @media (max-width: 620px) {
   .medals { grid-template-columns: repeat(3, auto); justify-content: space-between; }

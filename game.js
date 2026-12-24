@@ -16,304 +16,31 @@
   if (matchMedia('(pointer: coarse)').matches) body.classList.add('is-touch')
   MEDALS.forEach(([, t], i) => { $('m' + i).textContent = fmt(t).slice(0, -4) })
 
-  let T, renderer
+  // graphics: the player's choice, or a guess from the graphics card the first time
+  const LEVELS = ['low', 'medium', 'high', 'ultra']
+  function guessLevel(gl) {
+    const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+    if (/swiftshader|llvmpipe|basic render|intel.*\b(hd|gma)\b|mali-[4t]|adreno.*\b[345]\d\d\b/i.test(gpu) || (navigator.deviceMemory || 8) <= 2) return 'low'
+    if (body.classList.contains('is-touch') || /intel|mali|adreno|powervr/i.test(gpu) || (navigator.hardwareConcurrency || 8) <= 4) return 'medium'
+    return 'high'
+  }
+
+  let T, renderer, world, level
   try {
     T = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js')
     renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' })
+    level = read('hotlap-graphics')
+    if (!LEVELS.includes(level)) level = guessLevel(renderer.getContext())
+    const { build } = await import(level === 'low' ? './world-low.js' : './world-real.js')
+    world = await build({ T, renderer, Spa, touch: body.classList.contains('is-touch'), high: level === 'high' || level === 'ultra', ultra: level === 'ultra' })
   } catch (e) {
     console.error(e)
     $('go').textContent = "Can't start"
-    $('menu-sub').textContent = T ? "This browser can't show 3D graphics, so the game can't run here." : "The 3D library didn't load. Check your connection and refresh."
+    $('menu-sub').textContent = T ? "This browser can't show 3D graphics, so the game can't run here." : "The 3D graphics didn't load. Check your connection and refresh."
     return
   }
 
-  // ==================== scene ====================
-  const SKY = 0xb9cfdb
-  const scene = new T.Scene()
-  scene.background = new T.Color(SKY)
-  scene.fog = new T.Fog(SKY, 260, 950)
-  const camera = new T.PerspectiveCamera(56, 1, 1, 1500)
-  renderer.setPixelRatio(Math.min(devicePixelRatio, body.classList.contains('is-touch') ? 1.6 : 2))
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFSoftShadowMap
-  scene.add(new T.HemisphereLight(0xeaf4ff, 0x5d7048, 1.9))
-  const sun = new T.DirectionalLight(0xfff3da, 2.7)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
-  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 10, far: 160 })
-  scene.add(sun, sun.target)
-
-  let seed = 7
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-  const lam = (color, o = {}) => new T.MeshLambertMaterial({ color, ...o })
-
-  function canvasTex(w, h, draw, rx = 1, ry = 1) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h
-    draw(c.getContext('2d'), w, h)
-    const t = new T.CanvasTexture(c)
-    t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8
-    return t
-  }
-  const speckle = (base, dots, n, size) => (g, w, h) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, h)
-    for (let i = 0; i < n; i++) { g.fillStyle = dots[Math.floor(rnd() * dots.length)]; const r = size * (.4 + rnd()); g.fillRect(rnd() * w, rnd() * h, r, r) }
-  }
-
-  // position on the track: distance s, metres right of centre, height
-  const spot = (s, off, y = 0) => { const c = track[((Math.round(s / track.gap) % N) + N) % N]; return new T.Vector3(c.x - Math.sin(c.h) * off, c.y + y, c.z + Math.cos(c.h) * off) }
-  const place = (s, off, y = 0) => { // the same, but smooth between samples
-    const f = (((s / track.gap) % N) + N) % N, j = Math.floor(f), t = f - j, p = track[j], q = track[(j + 1) % N], h = p.h + wrap(q.h - p.h) * t
-    return new T.Vector3(p.x + (q.x - p.x) * t - Math.sin(h) * off, p.y + (q.y - p.y) * t + y, p.z + (q.z - p.z) * t + Math.cos(h) * off)
-  }
-
-  // ---------- hills: the land takes its height from the nearest bits of track, then rolls off into the forest ----------
-  function land(x, z) {
-    let w = 0, y = 0, near = 1e9
-    for (let i = 0; i < N; i += 2) { const d = (track[i].x - x) ** 2 + (track[i].z - z) ** 2, k = 1 / (d * d + 40); w += k; y += k * track[i].y; if (d < near) near = d }
-    near = Math.sqrt(near)
-    const far = clamp((near - 60) / 340, 0, 1)
-    return [y / w + far * far * (3 - 2 * far) * (26 + 20 * Math.sin(x / 210 + 1) * Math.cos(z / 260) + 9 * Math.sin((x + z) / 95)), near]
-  }
-  // how far each side of the road belongs to this bit of track, so neighbouring bits never overlap
-  const EDGE = 44, FLAT = 23.5
-  const reach = [-1, 1].map((sd) => track.map((c) => {
-    for (let o = 6; o < EDGE; o += 2) {
-      const x = c.x - Math.sin(c.h) * o * sd, z = c.z + Math.cos(c.h) * o * sd
-      for (let j = 0; j < N; j += 3) if ((track[j].x - x) ** 2 + (track[j].z - z) ** 2 < (o - 1.2) ** 2) return Math.max(5, o - 2)
-    }
-    return EDGE
-  }))
-  const room = reach.map((r) => r.map((_, i) => { let m = EDGE; for (let o = -2; o <= 2; o++) m = Math.min(m, r[(i + o + N) % N]); return m }))
-  const heading = (s) => track[((Math.round(s / track.gap) % N) + N) % N].h
-
-  // a strip along the track between two offsets
-  function strip(i0, i1, a, b, y, mat, vScale = 12) {
-    const h = (o, i, c) => typeof y === 'function' ? y(o, i) : c.y + y
-    const pos = [], uv = [], ix = [], f = (o, i) => typeof o === 'function' ? o(i) : o
-    for (let i = i0, n = 0; i <= i1; i++, n++) {
-      const c = track[i % N], sx = -Math.sin(c.h), sz = Math.cos(c.h), l = f(a, i % N), r = f(b, i % N)
-      pos.push(c.x + sx * l, h(l, i % N, c), c.z + sz * l, c.x + sx * r, h(r, i % N, c), c.z + sz * r)
-      uv.push(l / vScale, i * track.gap / vScale, r / vScale, i * track.gap / vScale)
-      if (i < i1) { const k = n * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2) }
-    }
-    const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3))
-    g.setIndex(ix)
-    const m = new T.Mesh(g, mat); m.receiveShadow = true; scene.add(m)
-    return m
-  }
-  const quads = (list, mat) => { // list of [4 vectors, colour]
-    const pos = [], col = [], c = new T.Color()
-    for (const [q, hex] of list) { c.set(hex); for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(q[k].x, q[k].y, q[k].z); col.push(c.r, c.g, c.b) } }
-    const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals()
-    const m = new T.Mesh(g, mat || lam(0xffffff, { vertexColors: true, side: T.DoubleSide })); m.receiveShadow = true; scene.add(m)
-    return m
-  }
-
-  // ---------- ground ----------
-  const grassTex = canvasTex(256, 256, speckle('#6b9549', ['#719b4f', '#648d43', '#6e994c', '#608941'], 6000, 3.2))
-  const turf = lam(0xffffff, { map: grassTex })
-  {
-    const X0 = -1500, Z0 = -1900, STEP = 20, nx = 160, nz = 190, pos = [], uv = [], ix = []
-    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-      const x = X0 + i * STEP, z = Z0 + j * STEP, [y, d] = land(x, z)
-      pos.push(x, y - 3.2 * clamp((66 - d) / 22, 0, 1), z); uv.push(x / 15, z / 15) // tucked under the verges
-      if (i < nx && j < nz) { const k = j * (nx + 1) + i; ix.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2) }
-    }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals()
-    scene.add(new T.Mesh(g, turf))
-  }
-  // verges: level with the road as far as the barrier, then down to meet the land
-  room.forEach((lim, k) => {
-    const sd = k ? 1 : -1, flat = lim.map((m) => Math.min(m, FLAT)), meet = track.map((c, i) => land(c.x - Math.sin(c.h) * lim[i] * sd, c.z + Math.cos(c.h) * lim[i] * sd)[0] - (lim[i] === EDGE ? .9 : .1))
-    const pair = (a, b) => k ? [a, b] : [b, a]
-    const inner = (i) => sd * Math.min(flat[i], lim[i] < FLAT ? WIDTH / 2 + 1 : FLAT), outer = (i) => sd * lim[i]
-    const high = (o, i) => Math.abs(o) > Math.abs(inner(i)) + .01 ? meet[i] : track[i].y - .07
-    strip(0, N, ...pair(sd * (WIDTH / 2 - .5), inner), high, turf, 15)
-    strip(0, N, ...pair(inner, outer), high, turf, 15)
-  })
-
-  const bend = track.map((_, i) => { let k = 0; for (let o = -6; o <= 6; o++) k += track[(i + o + N) % N].k; return k / 13 })
-  const near = (i, r, f) => { let m = 0; for (let o = -r; o <= r; o++) m = Math.max(m, f(bend[(i + o + N) % N])); return m }
-  // tarmac run-off grows on the outside of every bend
-  const grow = (sg) => { const raw = bend.map((_, i) => near(i, 12, (k) => clamp((k * sg - .003) / .006, 0, 1))); return raw.map((_, i) => { let s = 0; for (let o = -10; o <= 10; o++) s += raw[(i + o + N) % N]; return Math.max(0, Math.min(s / 21 * 13, room[sg > 0 ? 0 : 1][i] - WIDTH / 2 - KERB - 1)) }) }
-  const runL = grow(1), runR = grow(-1)
-  const tarmac = lam(0xffffff, { map: canvasTex(256, 256, speckle('#8b8d92', ['#85878c', '#929499', '#7f8186'], 1800, 4)) })
-  strip(0, N, (i) => -WIDTH / 2 - KERB - runL[i], -WIDTH / 2, -.03, tarmac)
-  strip(0, N, WIDTH / 2, (i) => WIDTH / 2 + KERB + runR[i], -.03, tarmac)
-  const stripe = (from, col) => { // painted run-off lines, like the ones on the portfolio
-    const m = lam(col, { side: T.DoubleSide })
-    strip(0, N, (i) => -WIDTH / 2 - KERB - Math.min(runL[i], from + 1.1), (i) => -WIDTH / 2 - KERB - Math.min(runL[i], from), -.015, m)
-    strip(0, N, (i) => WIDTH / 2 + KERB + Math.min(runR[i], from), (i) => WIDTH / 2 + KERB + Math.min(runR[i], from + 1.1), -.015, m)
-  }
-  stripe(3.5, 0xd5001c); stripe(6, 0xffd800); stripe(8.5, 0xd5001c)
-
-  const asphalt = canvasTex(256, 256, (g, w, h) => {
-    speckle('#46484e', ['#4e5056', '#3f4147', '#55575d', '#3b3d42'], 5200, 2.6)(g, w, h)
-    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 0, w, 3)
-  })
-  strip(0, N, -WIDTH / 2, WIDTH / 2, 0, lam(0xffffff, { map: asphalt }))
-  // dark rubber where everybody drives
-  const mid = line.map((p, i) => { const c = track[i]; return -Math.sin(c.h) * (p.x - c.x) + Math.cos(c.h) * (p.z - c.z) })
-  const rubber = new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .13, depthWrite: false })
-  strip(0, N, (i) => mid[i] - 2.2, (i) => mid[i] + 2.2, .012, rubber)
-  strip(0, N, (i) => mid[i] - 1.2, (i) => mid[i] + 1.2, .014, rubber)
-  const white = lam(0xf4f4f4)
-  strip(0, N, -WIDTH / 2, -WIDTH / 2 + .28, .02, white); strip(0, N, WIDTH / 2 - .28, WIDTH / 2, .02, white)
-
-  // kerbs
-  const kerbs = []
-  for (let i = 0; i < N; i++) if (near(i, 5, Math.abs) > .0045) for (const sd of [-1, 1]) {
-    const a = i * track.gap, half = track.gap / 2
-const e = place
-    for (const n of [0, 1]) { const s = a + n * half; kerbs.push([[e(s, sd * WIDTH / 2, .02), e(s + half, sd * WIDTH / 2, .02), e(s + half, sd * (WIDTH / 2 + KERB), .1), e(s, sd * (WIDTH / 2 + KERB), .1)], n ? 0xffffff : 0xd5001c]) }
-  }
-  quads(kerbs)
-
-  // start line and grid
-  const paint = [], sq = WIDTH / 14, at = (s, o) => place(s, o, .025)
-  const slab = (s0, s1, o0, o1, col = 0xf4f4f4) => paint.push([[at(s0, o0), at(s1, o0), at(s1, o1), at(s0, o1)], col])
-  for (let r = 0; r < 3; r++) for (let i = 0; i < 14; i++) slab(r * sq, (r + 1) * sq, -WIDTH / 2 + i * sq, -WIDTH / 2 + (i + 1) * sq, (r + i) % 2 ? 0xffffff : 0x15151a)
-  for (let i = 0; i < 20; i++) { const s = -8 - i * 8, o = i % 2 ? 3.4 : -3.4; slab(s, s + .25, o - 1.4, o + 1.4); slab(s - 2, s, o - 1.4, o - 1.2); slab(s - 2, s, o + 1.2, o + 1.4) }
-  quads(paint)
-
-  // ---------- barriers, trees, buildings ----------
-  const clear = (x, z, r) => { for (let i = 0; i < N; i += 4) if ((track[i].x - x) ** 2 + (track[i].z - z) ** 2 < r * r) return false; return true }
-  const wall = []
-  for (const sd of [-1, 1]) for (let i = 0; i < N; i += 2) {
-    const o = sd * (WALL + 1.6), a = spot(i * track.gap, o, -.4), b = spot((i + 2) * track.gap, o, -.4)
-    if (!clear(a.x, a.z, 21) || !clear(b.x, b.z, 21)) continue // no room, such as inside a hairpin or beside another part of the lap
-    const col = (i / 2) % 12 < 2 ? 0xd5001c : (i / 2) % 12 < 4 ? 0xffffff : 0xaab0b7
-    wall.push([[a, b, b.clone().setY(b.y + 1.25), a.clone().setY(a.y + 1.25)], col])
-  }
-  quads(wall)
-
-  const tree = (() => {
-    const parts = [new T.ConeGeometry(3.1, 7, 7).translate(0, 5.2, 0), new T.ConeGeometry(2.3, 6, 7).translate(0, 9, 0)]
-    const pos = parts.flatMap((p) => [...p.toNonIndexed().attributes.position.array])
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals()
-    return g
-  })()
-  const STANDS = [[30, -31, 150], [300, -32, 60], [870, 33, 80], [1060, -34, 70], [2220, -33, 60], [3760, 34, 90], [4950, -33, 60], [6480, -33, 60], [-20, 36, 190]]
-  const seats = STANDS.flatMap(([s, o, len]) => Array.from({ length: 9 }, (_, i) => spot(s + (i / 8 - .5) * (len + 30), o * 1.1)))
-  const spots = [], many = body.classList.contains('is-touch') ? 2600 : 4600
-  for (let tries = 0; spots.length < many && tries < many * 5; tries++) {
-    const s = rnd() * LAP, p = spot(s, (rnd() < .5 ? -1 : 1) * (34 + rnd() ** 1.6 * 130))
-    if (clear(p.x, p.z, 33) && seats.every((q) => q.distanceToSquared(p) > 700)) spots.push(p)
-  }
-  const woods = new T.InstancedMesh(tree, lam(0xffffff, { flatShading: true }), spots.length)
-  const m4 = new T.Matrix4(), col = new T.Color()
-  spots.forEach((p, i) => {
-    const k = .8 + rnd() * .9
-    m4.makeRotationY(rnd() * 6).scale(new T.Vector3(k, k * (.85 + rnd() * .4), k)).setPosition(p.x, land(p.x, p.z)[0] - 1.2, p.z)
-    woods.setMatrixAt(i, m4); woods.setColorAt(i, col.setHSL(.29 + rnd() * .07, .34 + rnd() * .12, .2 + rnd() * .1))
-  })
-  scene.add(woods)
-
-  const sign = (text, bg, fg, w = 512, h = 128, size = 84) => new T.MeshBasicMaterial({ map: canvasTex(w, h, (g) => {
-    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'
-    g.font = `italic 900 ${size}px Archivo, "Arial Black", Arial, sans-serif`; g.fillText(text, w / 2, h / 2 + 4, w * .92)
-  }) })
-  await Promise.race([document.fonts.load('italic 900 80px Archivo'), new Promise((r) => setTimeout(r, 1500))]).catch(() => {})
-  function block(s, off, len, h, deep, mats, lift = 0) {
-    const n = Math.max(1, Math.round(len / 16)), piece = len / n, sink = lift ? 0 : 5 // pieces step up the hill, with footings below ground
-    for (let i = 0; i < n; i++) {
-      const at = s + (i + .5) * piece - len / 2, p = spot(at, off)
-      if (!clear(p.x, p.z, WALL)) continue
-      const m = new T.Mesh(new T.BoxGeometry(piece + .2, h + sink, deep), mats); m.position.set(p.x, p.y + lift + (h - sink) / 2, p.z); m.rotation.y = -heading(at); scene.add(m)
-    }
-  }
-  const plain = lam(0x4a4d57), fans = lam(0xffffff, { map: canvasTex(256, 64, speckle('#5c606b', ['#d5001c', '#ffffff', '#ffe100', '#22252c', '#d5001c', '#9aa3b2'], 1500, 5)) })
-  const crowd = [plain, plain, fans, plain, fans, fans]
-  function stand(s, off, len) {
-    for (let k = 0; k < 5; k++) block(s, off + Math.sign(off) * k * 3, len, 2 + k * 1.7, 3, crowd)
-    block(s, off + Math.sign(off) * 9, len, .5, 14, lam(0xf1f1f1), 14)
-  }
-  STANDS.slice(0, -1).forEach((s) => stand(...s))
-  const pit = lam(0xe9ebee), glass = lam(0x2b3340)
-  block(-20, 36, 190, 5, 14, glass); block(-20, 36, 190, 3.4, 16, pit, 5)
-
-  function bridge(s, text, bg, fg) {
-    const h = heading(s), g = new T.Group(), face = sign(text, bg, fg, 1024, 96, 76), side = lam(0x1a1a1e)
-    const beam = new T.Mesh(new T.BoxGeometry(1.4, 2.4, WIDTH + 12), [face, face, side, side, side, side]); beam.position.y = 9.6
-    for (const o of [-1, 1]) { const post = new T.Mesh(new T.BoxGeometry(1, 9, 1), side); post.position.set(0, 4.5, o * (WIDTH / 2 + 5)); g.add(post) }
-    g.add(beam); g.position.copy(spot(s, 0)); g.rotation.y = -h; scene.add(g)
-  }
-  bridge(9, 'BHAVYA PATEL  HOT LAP', '#0d0d0f', '#ffffff')
-  bridge(1700, 'FORZA FERRARI', '#d5001c', '#ffffff')
-  bridge(5480, 'SPA-FRANCORCHAMPS', '#ffe100', '#121214')
-
-  // braking boards before every heavy stop
-  const boards = [150, 100, 50].map((n) => sign(String(n), '#ffffff', '#121214', 128, 128, 66))
-  for (let i = 0, prevStop = -999; i < N; i++) {
-    const v = line[i].v, dip = [-14, -7, 7, 14].every((o) => line[(i + o + N) % N].v >= v) && line[(i - 60 + N) % N].v - v > 24
-    if (!dip) continue
-    const clash = (i - prevStop) * track.gap < 220 // second half of a chicane: one set of boards is enough
-    prevStop = i
-    if (clash) continue
-    const outside = bend[i] > 0 ? -1 : 1
-    ;[150, 100, 50].forEach((d, n) => {
-      const s = i * track.gap - d - 12, p = spot(s, outside * (WIDTH / 2 + 4)), m = new T.Mesh(new T.BoxGeometry(.2, 2, 2), boards[n])
-      m.position.set(p.x, p.y + 1.9, p.z); m.rotation.y = -heading(s); scene.add(m)
-      const leg = new T.Mesh(new T.BoxGeometry(.2, 1, .2), pit); leg.position.set(p.x, p.y + .5, p.z); scene.add(leg)
-    })
-    i += 14
-  }
-
-  // ==================== the car ====================
-  function buildCar(ghost) {
-    const mat = (c, shine = 60) => ghost ? new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false }) : new T.MeshPhongMaterial({ color: c, shininess: shine, specular: 0x444444 })
-    const red = mat(0xd0021b, 90), black = mat(0x18181c, 30), pale = mat(0xf5f5f5, 80), tyre = mat(0x1b1b1e, 8), metal = mat(0x55575f), yellow = mat(0xffd800)
-    const car = new T.Group(), shell = new T.Group(); car.add(shell)
-    // outline = [x, half width] from back to front, raised to a height with a bevel
-    const slab = (outline, y, h, m, bev = .05) => {
-      const s = new T.Shape(); outline.forEach(([x, w], i) => i ? s.lineTo(x, w) : s.moveTo(x, w)); [...outline].reverse().forEach(([x, w]) => s.lineTo(x, -w))
-      const g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: bev > 0, bevelSize: bev, bevelThickness: bev, bevelSegments: 2 })
-      g.rotateX(Math.PI / 2); g.translate(0, y + h, 0)
-      const q = new T.Mesh(g, m); q.castShadow = !ghost; shell.add(q); return q
-    }
-    const box = (x, y, z, l, h, w, m, ry = 0) => { const q = new T.Mesh(new T.BoxGeometry(l, h, w), m); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = !ghost; shell.add(q); return q }
-    slab([[-2.15, .5], [-1.6, .72], [.7, .8], [1.05, .45]], .08, .05, black, .02)
-    slab([[-2.2, .13], [-1.5, .3], [-.7, .62], [.35, .74], [.68, .6]], .2, .32, red)
-    slab([[-1.9, .1], [-1, .3], [.1, .52], [.5, .5]], .52, .07, pale, .03)
-    slab([[.3, .36], [1.2, .28], [2.5, .12]], .24, .26, red)
-    slab([[-2.1, .05], [-1.1, .14], [-.35, .2]], .55, .34, red)
-    box(-.36, .98, 0, .3, .2, .3, black)
-    slab([[-.2, .22], [.1, .27], [.62, .24]], .56, .05, black, .02)
-    const head = new T.Mesh(new T.SphereGeometry(.16, 14, 10), yellow); head.position.set(.08, .74, 0); shell.add(head)
-    const halo = new T.Mesh(new T.TorusGeometry(.3, .035, 6, 18, Math.PI), black); halo.rotation.set(Math.PI / 2, 0, -Math.PI / 2); halo.scale.set(1, 1.5, 1); halo.position.set(.18, .84, 0); shell.add(halo)
-    box(.63, .72, 0, .05, .24, .04, black)
-    // front wing
-    slab([[2.12, .95], [2.3, .95], [2.72, .25]], .12, .03, black, .01)
-    slab([[2.05, .92], [2.18, .92], [2.42, .3]], .22, .03, red, .01)
-    for (const o of [-1, 1]) { box(2.28, .24, o * .95, .55, .26, .04, black); box(-2.3, .72, o * .55, .55, .62, .04, black) }
-    // rear wing
-    box(-2.28, 1, 0, .34, .04, 1.1, black); box(-2.46, 1.09, 0, .2, .04, 1.1, red); box(-2.2, .5, 0, .2, .05, .9, black); box(-2.24, .75, 0, .1, .5, .06, black)
-    // suspension
-    for (const o of [-1, 1]) { box(1.62, .36, o * .45, .06, .04, .6, black, .25 * o); box(1.78, .3, o * .45, .06, .04, .6, black, -.25 * o); box(-1.55, .36, o * .5, .08, .05, .6, black) }
-    if (!ghost) { // initials on the nose and the wing
-      const tag = new T.Mesh(new T.PlaneGeometry(.52, .3), new T.MeshBasicMaterial({ transparent: true, map: canvasTex(128, 74, (g) => { g.fillStyle = '#fff'; g.font = 'italic 900 70px Archivo, Arial'; g.textAlign = 'center'; g.fillText('BP', 64, 62) }) }))
-      tag.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); tag.position.set(1.35, .565, 0); shell.add(tag)
-    }
-    const lamp = new T.Mesh(new T.BoxGeometry(.05, .14, .14), new T.MeshBasicMaterial({ color: 0x4a0008, transparent: ghost, opacity: ghost ? 0 : 1 })); lamp.position.set(-2.4, .5, 0); shell.add(lamp)
-    const wheels = []
-    for (const [x, z, w] of [[1.68, .8, .36], [1.68, -.8, .36], [-1.58, .78, .46], [-1.58, -.78, .46]]) {
-      const hub = new T.Group(), spin = new T.Group(); hub.position.set(x, .36, z); hub.add(spin); car.add(hub)
-      const t = new T.Mesh(new T.CylinderGeometry(.36, .36, w, 22).rotateX(Math.PI / 2), tyre); t.castShadow = !ghost; spin.add(t)
-      for (const o of [-1, 1]) {
-        const band = new T.Mesh(new T.TorusGeometry(.285, .022, 5, 22), yellow); band.position.z = o * w / 2; spin.add(band)
-        const rim = new T.Mesh(new T.CylinderGeometry(.21, .21, .02, 8).rotateX(Math.PI / 2), metal); rim.position.z = o * (w / 2 + .005); spin.add(rim)
-      }
-      wheels.push({ hub, spin, front: x > 0 })
-    }
-    car.scale.setScalar(1.22)
-    car.userData = { shell, wheels, lamp }
-    scene.add(car)
-    return car
-  }
-  const carMesh = buildCar(false), ghostMesh = buildCar(true)
+  const { scene, camera, sun, carMesh, ghostMesh, canvasTex } = world
 
   // ---------- skid marks, smoke, racing line ----------
   const SK = 900, skPos = new Float32Array(SK * 18), skGeo = new T.BufferGeometry()
@@ -337,16 +64,16 @@ const e = place
   const puffTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64) })
   const puffs = Array.from({ length: 36 }, () => { const p = new T.Sprite(new T.SpriteMaterial({ map: puffTex, transparent: true, opacity: 0, depthWrite: false })); p.life = 0; p.visible = false; scene.add(p); return p })
   let puffN = 0
-  function puff(car, dusty) {
+  function puff(car, dusty, thin = 1) {
     const p = puffs[puffN++ % puffs.length], c = Math.cos(car.h), s = Math.sin(car.h), o = Math.random() < .5 ? -.95 : .95
-    p.position.set(car.x - c * 2 - s * o, car.y + .5, car.z - s * 2 + c * o); p.life = 1; p.visible = true
+    p.position.set(car.x - c * 2 - s * o, car.y + .5, car.z - s * 2 + c * o); p.life = 1; p.thin = thin; p.visible = true
     p.material.color.set(dusty ? 0xb7a67c : 0xffffff)
   }
 
   const AHEAD = 74, lnPos = new Float32Array(AHEAD * 6), lnCol = new Float32Array(AHEAD * 6), lnGeo = new T.BufferGeometry()
   lnGeo.setAttribute('position', new T.BufferAttribute(lnPos, 3)); lnGeo.setAttribute('color', new T.BufferAttribute(lnCol, 3))
   lnGeo.setIndex(Array.from({ length: AHEAD - 1 }, (_, i) => [i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3]).flat())
-  const guide = new T.Mesh(lnGeo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false, side: T.DoubleSide })); guide.frustumCulled = false; scene.add(guide)
+  const guide = new T.Mesh(lnGeo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .8, depthWrite: false, toneMapped: false, side: T.DoubleSide })); guide.frustumCulled = false; scene.add(guide)
   const GREEN = [.1, .72, .25], YELLOW = [1, .75, 0], RED = [1, .05, .05]
   function drawGuide(car) {
     for (let k = 0; k < AHEAD; k++) {
@@ -360,7 +87,11 @@ const e = place
 
   // ==================== game state ====================
   let mode = 'menu', car, prev, lap, demo = true
-  const opts = Object.assign({ top: false, line: true, ghost: true, sound: false }, read('hotlap-options'))
+  const CAMS = ['chase', 'close', 'onboard', 'overhead']
+  const opts = Object.assign({ cam: 'chase', line: true, ghost: true, sound: false }, read('hotlap-options'))
+  if (!CAMS.includes(opts.cam)) opts.cam = 'chase'
+  if (opts.top) opts.cam = 'overhead' // saved by an older version
+  delete opts.top
   let best = read('hotlap-best-v2')
 
   // the first ghost is the robot driving at a pace you can beat
@@ -459,7 +190,7 @@ const e = place
     if (KEY[e.code]) { keys[KEY[e.code]] = true; e.preventDefault() }
     else if (e.repeat) return
     else if (e.code === 'KeyR') { reset(); note('Flying lap: clock starts at the line', '', 1800) }
-    else if (e.code === 'KeyC') toggle('top')
+    else if (e.code === 'KeyC') toggle('cam')
     else if (e.code === 'KeyL') toggle('line')
     else if (e.code === 'KeyG') toggle('ghost')
     else if (e.code === 'KeyM') toggle('sound')
@@ -467,6 +198,20 @@ const e = place
   addEventListener('keyup', (e) => { if (KEY[e.code]) keys[KEY[e.code]] = false })
   const letGo = () => { for (const k in keys) keys[k] = false; braking = false; thumb.v = 0; thumb.id = null; $('knob').style.display = 'none'; $('brake').classList.remove('on') }
   addEventListener('blur', letGo)
+
+  // drag the picture to look around the car. Let go and it drifts back.
+  const view = $('view'), swing = { id: null, x: 0, y: 0, yaw: 0, up: 0, idle: 0, at: 0 }
+  view.addEventListener('pointerdown', (e) => {
+    if (swing.id !== null || e.button) return
+    swing.id = e.pointerId; swing.x = e.clientX; swing.y = e.clientY; view.classList.add('held'); try { view.setPointerCapture(e.pointerId) } catch (x) {}
+  })
+  view.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== swing.id) return
+    swing.yaw = wrap(swing.yaw - (e.clientX - swing.x) * .0055); swing.up = clamp(swing.up + (e.clientY - swing.y) * .004, -1.3, 1.3)
+    swing.x = e.clientX; swing.y = e.clientY
+  })
+  const unhold = (e) => { if (e.pointerId === swing.id) { swing.id = null; swing.idle = 0; view.classList.remove('held') } }
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(t, unhold)
 
   const zone = $('steer'), knob = $('knob')
   zone.addEventListener('pointerdown', (e) => {
@@ -514,16 +259,22 @@ const e = place
   }
 
   // ==================== menu ====================
-  const LABEL = { top: (v) => `Camera: ${v ? 'overhead' : 'chase'}`, line: (v) => `Racing line: ${v ? 'on' : 'off'}`, ghost: (v) => `Ghost: ${v ? 'on' : 'off'}`, sound: (v) => `Sound: ${v ? 'on' : 'off'}` }
-  const BTN = { top: $('o-cam'), line: $('o-line'), ghost: $('o-ghost'), sound: $('o-sound') }
-  function showOpts() { for (const k in BTN) { BTN[k].textContent = LABEL[k](opts[k]); if (k !== 'top') BTN[k].setAttribute('aria-pressed', opts[k]) } }
+  const LABEL = { cam: (v) => `Camera: ${v}`, line: (v) => `Racing line: ${v ? 'on' : 'off'}`, ghost: (v) => `Ghost: ${v ? 'on' : 'off'}`, sound: (v) => `Sound: ${v ? 'on' : 'off'}` }
+  const BTN = { cam: $('o-cam'), line: $('o-line'), ghost: $('o-ghost'), sound: $('o-sound') }
+  function showOpts() { for (const k in BTN) { BTN[k].textContent = LABEL[k](opts[k]); if (k !== 'cam') BTN[k].setAttribute('aria-pressed', opts[k]) } }
   function toggle(k) {
-    opts[k] = !opts[k]; save('hotlap-options', opts); showOpts()
+    opts[k] = k === 'cam' ? CAMS[(CAMS.indexOf(opts.cam) + 1) % CAMS.length] : !opts[k]; save('hotlap-options', opts); showOpts()
     if (mode === 'race') note(LABEL[k](opts[k]), '', 1000)
     if (k === 'sound' && opts.sound) wakeAudio()
   }
   const wakeAudio = () => { if (!audio) initAudio(); audio.ac.resume() }
   for (const k in BTN) BTN[k].addEventListener('click', () => toggle(k))
+
+  $('o-gfx').value = level
+  $('o-gfx').addEventListener('change', (e) => {
+    if (e.target.value === 'ultra' && opts.cam === 'chase') { opts.cam = 'close'; save('hotlap-options', opts) } // Ultra looks its best from low down
+    save('hotlap-graphics', e.target.value); location.reload()
+  }) // the whole world is rebuilt
 
   function start(fresh) {
     mode = 'race'; demo = false; letGo(); body.classList.remove('in-menu'); document.activeElement.blur()
@@ -533,7 +284,7 @@ const e = place
   function pause() {
     mode = 'pause'; letGo(); body.classList.add('in-menu')
     $('menu-title').textContent = 'Paused'; $('menu-sub').textContent = 'The clock is stopped too.'
-    $('go').textContent = 'Carry on'; $('restart').hidden = false; showBest(); $('go').focus()
+    $('go').textContent = 'Carry on'; $('restart').hidden = false; $('gfx-tip').hidden = false; showBest(); $('go').focus()
   }
   $('go').addEventListener('click', () => start(mode !== 'pause'))
   $('restart').addEventListener('click', () => start(true))
@@ -555,12 +306,47 @@ const e = place
     const p = track[b], along = Math.cos(p.h) * (c.x - p.x) + Math.sin(p.h) * (c.z - p.z)
     return [p.y + p.g * clamp(along, -4, 4), p.g]
   }
-  let hill = 0, dip = 0, camYaw = 0, back = 13, shake = 0, last = 0, acc = 0, hudAt = 0
+  let wasTop = null, hill = 0, dip = 0, camYaw = 0, back = 13, shake = 0, last = 0, acc = 0, hudAt = 0
   const look = new T.Vector3()
-  function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
+
+  // if frames come too slowly, draw fewer pixels. If that doesn't help, pixels weren't the problem, so go back a step.
+  const SHARP = [1, .8, .64, .5]
+  let sharp = 1, rung = 0, times = [], slowest = 0, settled = false
+  function watchSpeed(ms) {
+    if (settled || ms > 1000 || document.hidden) return
+    times.push(ms)
+    if (times.length < 40) return
+    const mid = times.sort((a, b) => a - b)[20]; times = []
+    if (rung && slowest && mid > slowest * .93) { rung--; settled = true }
+    else if (mid > 20 && rung < SHARP.length - 1) { slowest = mid; rung++ }
+    else { slowest = 0; return }
+    sharp = SHARP[rung]; size(); times = []
+  }
+  function size() { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, world.maxScale) * sharp); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix() }
   addEventListener('resize', size)
 
   function pose(mesh, x, y, z, h, pitch) { mesh.position.set(x, y, z); mesh.rotation.set(0, -h, Math.atan(pitch), 'YZX') }
+
+  const arm = new T.Vector3(), pivot = new T.Vector3()
+  function lookRound(x, y, z, cam) {
+    const now = performance.now(), dt = Math.min(.1, (now - swing.at) / 1000); swing.at = now
+    if (swing.id === null && mode !== 'pause') { // when paused the view stays where you put it
+      swing.idle += dt
+      if (swing.idle > .9) { const k = Math.exp(-dt * 3.2); swing.yaw *= k; swing.up *= k; if (Math.abs(swing.yaw) + Math.abs(swing.up) < .002) swing.yaw = swing.up = 0 }
+    }
+    if (!swing.yaw && !swing.up) return
+    if (cam === 'onboard') { // turn the driver's head instead
+      arm.copy(look).sub(camera.position); const r = arm.length(), yaw = Math.atan2(arm.z, arm.x) + swing.yaw, up = clamp(Math.asin(arm.y / r) - swing.up, -.7, .9)
+      look.set(Math.cos(yaw) * Math.cos(up), Math.sin(up), Math.sin(yaw) * Math.cos(up)).multiplyScalar(r).add(camera.position); return
+    }
+    pivot.set(x, y + .8, z); arm.copy(camera.position).sub(pivot)
+    const r = arm.length(), was = Math.asin(arm.y / r), up = clamp(was + swing.up, cam === 'overhead' ? Math.min(was, .7) : Math.min(was, .03), 1.45), yaw = Math.atan2(arm.z, arm.x) + swing.yaw
+    swing.up = clamp(swing.up, up - was - .02, up - was + .02) // don't wind up past the ends
+    camera.position.set(Math.cos(yaw) * Math.cos(up), Math.sin(up), Math.sin(yaw) * Math.cos(up)).multiplyScalar(r).add(pivot)
+    let near = 1e9, ground = y; for (let o = -8; o <= 8; o++) { const p = track[(car.i + o + N) % N], d = (p.x - camera.position.x) ** 2 + (p.z - camera.position.z) ** 2; if (d < near) { near = d; ground = p.y } }
+    camera.position.y = Math.max(camera.position.y, ground + .55) // never under the road on a hill
+    const m = Math.min(1, (Math.abs(swing.yaw) + Math.abs(swing.up)) / .6); look.lerp(pivot, m * m * (3 - 2 * m))
+  }
 
   function draw(dt, a) {
     const x = prev.x + (car.x - prev.x) * a, z = prev.z + (car.z - prev.z) * a, h = prev.h + wrap(car.h - prev.h) * a, y = prev.y + (car.y - prev.y) * a, pitch = prev.pitch + (car.pitch - prev.pitch) * a
@@ -592,7 +378,8 @@ const e = place
     if (dt) {
       skid(car, sliding && !car.grass)
       if ((sliding && Math.random() < dt * 26) || (car.grass && v > 12 && Math.random() < dt * 40)) puff(car, car.grass)
-      for (const p of puffs) if (p.life > 0) { p.life -= dt * 1.5; p.visible = p.life > 0; p.material.opacity = Math.max(0, p.life) * .38; const k = 1.4 + (1 - p.life) * 4; p.scale.set(k, k, 1); p.position.y += dt * 1.2 }
+      if (world.ultra && v > 30 && !car.grass && Math.random() < dt * v * .45) puff(car, false, .3) // spray off the damp road
+      for (const p of puffs) if (p.life > 0) { p.life -= dt * 1.5; p.visible = p.life > 0; p.material.opacity = Math.max(0, p.life) * .38 * p.thin; const k = 1.4 + (1 - p.life) * 4; p.scale.set(k, k, 1); p.position.y += dt * 1.2 }
     }
     guide.visible = opts.line && !demo
     if (guide.visible) drawGuide(car)
@@ -609,18 +396,31 @@ const e = place
       hill += (pitch - hill) * (1 - Math.exp(-dt * 2.6))
       dip += (clamp(car.heave * .035, -.9, .7) - dip) * (1 - Math.exp(-dt * 5))
     }
-    if (demo && !opts.top) { camera.position.set(x - c * 17 + s * 7, y + 10 - hill * 17, z - s * 17 - c * 7); look.set(x + c * 8, y + hill * 8, z + s * 8) }
-    else if (opts.top) { const up = (62 + v * .55) * tall, f = 16 + v * .34; camera.position.set(x + c * (f - 9), y + up, z + s * (f - 9)); look.set(x + c * f, y, z + s * f) }
+    const top = opts.cam === 'overhead', cam = demo && !top ? 'demo' : opts.cam
+    if (demo && !top) { camera.position.set(x - c * 17 + s * 7, y + 10 - hill * 17, z - s * 17 - c * 7); look.set(x + c * 8, y + hill * 8, z + s * 8) }
+    else if (top) { const up = (62 + v * .55) * tall, f = 16 + v * .34; camera.position.set(x + c * (f - 9), y + up, z + s * (f - 9)); look.set(x + c * f, y, z + s * f) }
     else {
       const b = back * tall, f = 15 + v * .06, up = (8.6 + v * .022) * tall - dip
       camera.position.set(x - c * b + jx, y + up - hill * b * .5 + jy, z - s * b + jx); look.set(x + c * f, y + .6 + hill * f * .5, z + s * f)
     }
+    if (cam === 'close') {
+      const b = (back - 5.6) * tall
+      camera.position.set(x - c * b + jx * .6, y + 2.75 * tall - hill * b * .85 - dip * .5 + jy * .6, z - s * b + jx * .6); look.set(x + c * 16, y + 1 + hill * 16 * .85, z + s * 16)
+    } else if (cam === 'onboard') { // the camera pod above the driver's head
+      const ch = Math.cos(h), sh = Math.sin(h)
+      camera.position.set(x - ch * .62 + jx * .25, y + 1.5 - pitch * .62 + jy * .25, z - sh * .62 + jx * .25); look.set(x + ch * 26, y + .35 + pitch * 26, z + sh * 26)
+    }
+    lookRound(x, y, z, cam)
     camera.lookAt(look)
     const wide = innerWidth > 900 && demo // keep the car clear of the menu panel
     camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * .19 : 0, 0, innerWidth, innerHeight)
-    const fov = opts.top ? 50 : 54 + v * .13; if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix() }
-    sun.target.position.set(x, y, z); sun.position.set(x + 38, y + 70, z - 30)
-    renderer.render(scene, camera)
+    const fov = (top ? 50 : cam === 'onboard' ? 66 : 54 + v * .13) , close = cam === 'onboard' ? .25 : 1
+    if (Math.abs(camera.fov - fov) > .05 || camera.near !== close) { camera.fov = fov; camera.near = close; camera.updateProjectionMatrix() }
+    if (world.update) world.update(car, x, y, z, h, dt)
+    else { sun.target.position.set(x, y, z); sun.position.set(x + world.sunAt[0], y + world.sunAt[1], z + world.sunAt[2]) }
+    if (world.near) { world.near(car.i, top); if (top !== wasTop) world.overhead(wasTop = top) }
+    if (world.render) world.render(camera, carMesh, dt)
+    else renderer.render(scene, camera)
     return sliding
   }
 
@@ -645,6 +445,7 @@ const e = place
 
   function frame(now) {
     requestAnimationFrame(frame)
+    watchSpeed(now - last)
     const dt = Math.min((now - last) / 1000, .1); last = now
     const moving = mode !== 'pause'
     if (moving) { acc += dt; while (acc >= DT) { tick(); acc -= DT } }
